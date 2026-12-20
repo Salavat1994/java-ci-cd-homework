@@ -23,3 +23,7 @@ Workflow: [.github/workflows/ci-cd.yml](.github/workflows/ci-cd.yml).
 - При успешном push в main готовый JAR также публикуется в GitHub Releases. Это доставка версии приложения без отдельного сервера.
 
 Открыть [Actions](https://github.com/Salavat1994/java-ci-cd-homework/actions) или [Releases](https://github.com/Salavat1994/java-ci-cd-homework/releases).
+
+## Проверка автоматического запуска
+
+Изменение README без изменения `pom.xml` позволяет повторно запустить сборку и проверить восстановление Maven-кэша.
