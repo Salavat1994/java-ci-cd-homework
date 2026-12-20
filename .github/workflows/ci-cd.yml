@@ -25,11 +25,20 @@ jobs:
         with:
           output: reports
           upload: never
+          upload-database: false
       - name: Count CodeQL results and block findings
         run: |
           count=$(jq -s '[.[].runs[].results[]?] | length' reports/*.sarif)
-          echo "CodeQL findings: $count"
+          echo "CodeQL findings: $count" | tee -a "$GITHUB_STEP_SUMMARY"
+          jq -s '{scanner: "CodeQL", findings: [.[].runs[].results[]?.ruleId]}' \
+            reports/*.sarif > sast.json
           test "$count" = 0
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: codeql-summary
+          path: sast.json
 
   secrets-scan:
     runs-on: ubuntu-latest
@@ -43,7 +52,7 @@ jobs:
           docker run --rm --platform linux/amd64 --network none -v "$PWD:/repo:ro" -w /repo \
             -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory \
             -e GIT_CONFIG_VALUE_0=/repo \
-            ghcr.io/gitleaks/gitleaks:v8.29.0 \
+            ghcr.io/gitleaks/gitleaks:v8.29.0@sha256:71d3ee5990f2176f763b438298453fc37e87b119122045e176ca9d44ff00b08b \
             git --redact=100 --log-opts="--all" .
 
   sca:
@@ -66,7 +75,7 @@ jobs:
       - name: Check direct and transitive dependencies with Trivy
         run: |
           docker run --rm --platform linux/amd64 -v "$PWD/target:/scan:ro" \
-            ghcr.io/aquasecurity/trivy:0.69.3 \
+            ghcr.io/aquasecurity/trivy:0.69.3@sha256:bcc376de8d77cfe086a917230e818dc9f8528e3c852f7b1aff648949b6258d1c \
             sbom --no-progress --exit-code 1 --severity HIGH,CRITICAL \
             --format json /scan/bom.json > sca.json
           jq -e '[.Results[]?.Vulnerabilities[]?] | length == 0' sca.json
