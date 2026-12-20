@@ -48,7 +48,7 @@ docker run --rm reading-time-calculator:local
 ### Как формируется версия
 
 После push в main джоба `docker` ждёт успешного `build`, затем выполняет
-`docker build -t`, проверяет локальный образ и отдельной командой `docker push`
+`docker build -t`, проверяет локальный образ и отдельной командой `docker push --platform linux/amd64`
 публикует его в GHCR. Тег `build-N` совпадает с тегом GitHub Release.
 N — номер запуска Java CI/CD. У каждого нового запуска свой номер.
 Авторизация в Actions выполняется через встроенный GITHUB_TOKEN.
@@ -58,12 +58,12 @@ N — номер запуска Java CI/CD. У каждого нового за�
 
 ### Запуск из GHCR
 
-Ниже приведён пример для сборки № 3. Для другой версии замените `build-3`
+Ниже приведён пример для сборки № 4. Для другой версии замените `build-4`
 на тег нужного [релиза](https://github.com/Salavat1994/java-ci-cd-homework/releases).
 
 ```bash
-docker pull ghcr.io/salavat1994/java-ci-cd-homework:build-3
-docker run --rm ghcr.io/salavat1994/java-ci-cd-homework:build-3
+docker pull ghcr.io/salavat1994/java-ci-cd-homework:build-4
+docker run --rm ghcr.io/salavat1994/java-ci-cd-homework:build-4
 ```
 
 Если пакет закрыт, нужен доступ к нему. Выполните `docker login ghcr.io -u YOUR_LOGIN`
@@ -72,12 +72,12 @@ docker run --rm ghcr.io/salavat1994/java-ci-cd-homework:build-3
 
 ### Проверка без учётных данных GHCR
 
-Скачайте `image.tar.gz` из раздела Assets [релиза build-3](https://github.com/Salavat1994/java-ci-cd-homework/releases/tag/build-3).
+Скачайте `image.tar.gz` из раздела Assets [релиза build-4](https://github.com/Salavat1994/java-ci-cd-homework/releases/tag/build-4).
 В каталоге с архивом выполните:
 
 ```bash
 docker load -i image.tar.gz
-docker run --pull=never --rm ghcr.io/salavat1994/java-ci-cd-homework:build-3
+docker run --pull=never --rm ghcr.io/salavat1994/java-ci-cd-homework:build-4
 ```
 
 Архив содержит тот же Linux/amd64 образ, который проверочная джоба скачала из GHCR.

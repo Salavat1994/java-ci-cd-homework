@@ -111,7 +111,7 @@ jobs:
       - name: Push image to GHCR
         env:
           IMAGE: ${{ steps.tag.outputs.image }}
-        run: docker push "$IMAGE"
+        run: docker push --platform linux/amd64 "$IMAGE"
 
   # ADDED: Pull on a fresh runner and make a public copy for reviewers.
   verify-image:
