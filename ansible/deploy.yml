@@ -1,0 +1,74 @@
+---
+# ADDED: apply the verified immutable image to a separate Docker host.
+- name: Deploy Reading Time API
+  hosts: reading_server
+  gather_facts: false
+  vars:
+    app_image: "{{ lookup('ansible.builtin.env', 'DEPLOY_IMAGE') }}"
+  tasks:
+    - name: Require a GHCR digest
+      ansible.builtin.assert:
+        that:
+          - app_image is match('^ghcr[.]io/[a-z0-9._/-]+@sha256:[a-f0-9]{64}$')
+
+    - name: Check whether this exact image is present
+      community.docker.docker_image_info:
+        name: "{{ app_image }}"
+      register: current_image
+
+    - name: Fetch missing image with temporary registry credentials
+      when: current_image.images | length == 0
+      block:
+        - name: Create temporary Docker config directory
+          ansible.builtin.tempfile:
+            state: directory
+          register: docker_config
+
+        - name: Log in for this pull only
+          ansible.builtin.command:
+            argv:
+              - docker
+              - --config
+              - "{{ docker_config.path }}"
+              - login
+              - ghcr.io
+              - --username
+              - "{{ lookup('ansible.builtin.env', 'GITHUB_ACTOR') }}"
+              - --password-stdin
+            stdin: "{{ lookup('ansible.builtin.env', 'GH_TOKEN') }}"
+          no_log: true
+          changed_when: true
+
+        - name: Pull tested manifest
+          ansible.builtin.command:
+            argv: [docker, --config, "{{ docker_config.path }}", pull, "{{ app_image }}"]
+          changed_when: true
+      always:
+        - name: Remove temporary Docker credentials
+          ansible.builtin.file:
+            path: "{{ docker_config.path }}"
+            state: absent
+          when: docker_config.path is defined
+
+    - name: Ensure exactly one named application container
+      community.docker.docker_container:
+        name: reading-time-homework
+        image: "{{ app_image }}"
+        pull: never
+        state: started
+        restart_policy: unless-stopped
+        published_ports:
+          - "127.0.0.1:18080:8080"
+        cap_drop: [ALL]
+        security_opts: ["no-new-privileges:true"]
+
+    - name: Verify the calculation from the remote server
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:18080/api/reading-time?words=650&wpm=200"
+        status_code: 200
+        return_content: true
+        use_proxy: false
+      register: answer
+      retries: 15
+      delay: 2
+      until: answer.status == 200 and answer.json.minutes | default(-1) == 4
