@@ -40,10 +40,10 @@ jobs:
           persist-credentials: false
       - name: Scan Git history and redact findings
         run: |
-          docker run --rm --network none -v "$PWD:/repo:ro" -w /repo \
+          docker run --rm --platform linux/amd64 --network none -v "$PWD:/repo:ro" -w /repo \
             -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory \
             -e GIT_CONFIG_VALUE_0=/repo \
-            ghcr.io/gitleaks/gitleaks:v8.29.0@sha256:e68ec21c3091b81ea0a78e8ab31b92ebade0be99a24a3924afb1c1da77e33fa6 \
+            ghcr.io/gitleaks/gitleaks:v8.29.0 \
             git --redact=100 --log-opts="--all" .
 
   sca:
@@ -65,8 +65,8 @@ jobs:
           jq '.components | length' target/bom.json
       - name: Check direct and transitive dependencies with Trivy
         run: |
-          docker run --rm -v "$PWD/target:/scan:ro" \
-            ghcr.io/aquasecurity/trivy:0.69.3@sha256:d9e31ba03445c752ee9cbae9d4074a618ea293811d1b418d5d68fa5226788721 \
+          docker run --rm --platform linux/amd64 -v "$PWD/target:/scan:ro" \
+            ghcr.io/aquasecurity/trivy:0.69.3 \
             sbom --no-progress --exit-code 1 --severity HIGH,CRITICAL \
             --format json /scan/bom.json > sca.json
           jq -e '[.Results[]?.Vulnerabilities[]?] | length == 0' sca.json

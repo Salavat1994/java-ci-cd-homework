@@ -6,7 +6,7 @@
 
 JDK 17+ и Maven: `mvn -B clean verify`. Команда `java -jar target/reading-time-calculator.jar` запускает консольный пример из ДЗ № 1. Для HTTP API добавьте `--server`.
 
-Образы до build-5 работают в консольном режиме (ДЗ № 2, [build-4](https://github.com/Salavat1994/java-ci-cd-homework/releases/tag/build-4)). Новая версия по умолчанию запускает HTTP API. Внешних сервисов, базы данных и очередей нет. Доступны модульные тесты и два E2E-сценария по HTTP.
+Образы до build-6 работают в консольном режиме (ДЗ № 2, [build-4](https://github.com/Salavat1994/java-ci-cd-homework/releases/tag/build-4)). Новая версия по умолчанию запускает HTTP API. Внешних сервисов, базы данных и очередей нет. Доступны модульные тесты и два E2E-сценария по HTTP.
 
 Локальная сборка (Docker, Bash и Python 3):
 
@@ -19,10 +19,10 @@ bash ci/test-image.sh reading-time:local
 
 ### Проверка опубликованной версии
 
-Возьмите номер успешного запуска из Actions (ниже пример для № 5). Для закрытого пакета сначала выполните `docker login ghcr.io -u YOUR_LOGIN` с собственным PAT classic с правом read:packages через запрос пароля. Также можно взять image.tar.gz из соответствующего релиза и вместо pull выполнить `docker load -i image.tar.gz`.
+Возьмите номер успешного запуска из Actions (ниже пример для № 6). Для закрытого пакета сначала выполните `docker login ghcr.io -u YOUR_LOGIN` с собственным PAT classic с правом read:packages через запрос пароля. Также можно взять image.tar.gz из соответствующего релиза и вместо pull выполнить `docker load -i image.tar.gz`.
 
 ```bash
-IMAGE=ghcr.io/salavat1994/java-ci-cd-homework:build-5
+IMAGE=ghcr.io/salavat1994/java-ci-cd-homework:build-6
 docker pull "$IMAGE"
 docker run -d --name reading-demo -p 127.0.0.1:18080:8080 "$IMAGE"
 curl --retry 10 --retry-connrefused --retry-delay 1 -fsS 'http://127.0.0.1:18080/api/reading-time?words=650&wpm=200'
