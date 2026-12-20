@@ -27,3 +27,57 @@ Workflow: [.github/workflows/ci-cd.yml](.github/workflows/ci-cd.yml).
 ## Проверка автоматического запуска
 
 Изменение README без изменения `pom.xml` позволяет повторно запустить сборку и проверить восстановление Maven-кэша.
+
+## Docker и GitHub Container Registry (домашняя работа № 2)
+
+[Dockerfile](Dockerfile) собирает и тестирует Java-проект в Maven с JDK 17.
+В финальный образ с JRE 17 копируется только JAR. Процесс работает от UID 10001.
+
+### Локальная проверка
+
+Запустите Docker и выполните из корня репозитория:
+
+```bash
+docker build -t reading-time-calculator:local .
+docker run --rm reading-time-calculator:local
+```
+
+Контейнер выводит `Reading time: 4 minutes` и завершается с кодом 0.
+Это консольное приложение, открывать порт не требуется.
+
+### Как формируется версия
+
+После push в main джоба `docker` ждёт успешного `build`, затем выполняет
+`docker build -t`, проверяет локальный образ и отдельной командой `docker push`
+публикует его в GHCR. Тег `build-N` совпадает с тегом GitHub Release.
+N — номер запуска Java CI/CD. У каждого нового запуска свой номер.
+Авторизация в Actions выполняется через встроенный GITHUB_TOKEN.
+
+На отдельной машине `verify-image` скачивает образ, проверяет запуск и прикрепляет
+архив образа к релизу. [Журнал запусков](https://github.com/Salavat1994/java-ci-cd-homework/actions/workflows/ci-cd.yml).
+
+### Запуск из GHCR
+
+Ниже приведён пример для сборки № 3. Для другой версии замените `build-3`
+на тег нужного [релиза](https://github.com/Salavat1994/java-ci-cd-homework/releases).
+
+```bash
+docker pull ghcr.io/salavat1994/java-ci-cd-homework:build-3
+docker run --rm ghcr.io/salavat1994/java-ci-cd-homework:build-3
+```
+
+Если пакет закрыт, нужен доступ к нему. Выполните `docker login ghcr.io -u YOUR_LOGIN`
+и введите свой GitHub PAT (classic) с правом `read:packages` в запросе пароля.
+Не записывайте секрет в команду или файлы проекта.
+
+### Проверка без учётных данных GHCR
+
+Скачайте `image.tar.gz` из раздела Assets [релиза build-3](https://github.com/Salavat1994/java-ci-cd-homework/releases/tag/build-3).
+В каталоге с архивом выполните:
+
+```bash
+docker load -i image.tar.gz
+docker run --pull=never --rm ghcr.io/salavat1994/java-ci-cd-homework:build-3
+```
+
+Архив содержит тот же Linux/amd64 образ, который проверочная джоба скачала из GHCR.
